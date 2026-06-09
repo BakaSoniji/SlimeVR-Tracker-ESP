@@ -32,8 +32,31 @@ SensorStatus Sensor::getSensorState() {
 }
 
 void Sensor::setAcceleration(Vector3 a) {
+	// Always keep the latest value so what eventually goes on the wire is current.
 	acceleration = a;
+
+#if ACCEL_SEND_RATE_LIMIT_HZ > 0
+	// Throttle how often a fresh acceleration is flagged for sending, to mimic the
+	// v1.0 tracker cadence (see ACCEL_SEND_RATE_LIMIT_HZ in debug.h). We advance the
+	// due-time by a fixed interval rather than resetting it to "now", so the limiter
+	// beats against the 100Hz send loop and reproduces the v1.0 gap-1/gap-2 pattern
+	// instead of collapsing to a slower integer divisor.
+	constexpr uint32_t accelSendIntervalMicros = 1000000UL / ACCEL_SEND_RATE_LIMIT_HZ;
+	uint32_t now = micros();
+	if (static_cast<int32_t>(now - m_nextAccelSendDueMicros) >= 0) {
+		newAcceleration = true;
+		// If we've fallen far behind (startup, or a long stall), re-anchor to now to
+		// avoid a burst of catch-up sends.
+		if (static_cast<int32_t>(now - m_nextAccelSendDueMicros)
+			>= static_cast<int32_t>(accelSendIntervalMicros)) {
+			m_nextAccelSendDueMicros = now + accelSendIntervalMicros;
+		} else {
+			m_nextAccelSendDueMicros += accelSendIntervalMicros;
+		}
+	}
+#else
 	newAcceleration = true;
+#endif
 }
 
 void Sensor::setFusedRotation(Quat r) {

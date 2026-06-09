@@ -39,6 +39,17 @@
 		   // disable if problems. Server does nothing with value so disabled atm
 #define SEND_ACCELERATION true  // send linear acceleration to the server
 
+// TEST FIRMWARE: throttle the acceleration send cadence to mimic the v1.0 (BNO085)
+// tracker packet flow. The v1.2 (ICM45686) firmware attaches acceleration to every
+// rotation packet, producing a perfectly uniform 56-byte/100Hz UDP stream. Some
+// routers' QoS misclassifies that uniform stream and hold latency high. v1.0 trackers
+// only carry accel on ~77% of packets (measured from pcaps), giving a lumpy 56/37-byte
+// mix that those routers handle fine. This limits how often a "fresh" acceleration is
+// flagged for sending; the value still updates every sample, only its send cadence is
+// capped. A phase accumulator (not a reset-to-now timer) reproduces the v1.0 gap-1/
+// gap-2 beat pattern. 0 = unlimited (stock behaviour); 77 ≈ measured v1.0 cadence.
+#define ACCEL_SEND_RATE_LIMIT_HZ 77
+
 #define EXT_SERIAL_COMMANDS false  // Set to true to enable extra serial debug commands
 
 // Debug information

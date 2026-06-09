@@ -140,6 +140,11 @@ protected:
 	bool newAcceleration = false;
 	Vector3 acceleration{};
 
+	// Next micros() timestamp at which a fresh acceleration may be flagged for
+	// sending. Used only when ACCEL_SEND_RATE_LIMIT_HZ > 0 (test firmware that
+	// mimics the v1.0 tracker accel cadence). See Sensor::setAcceleration.
+	uint32_t m_nextAccelSendDueMicros = 0;
+
 	SensorPosition m_SensorPosition = SensorPosition::POSITION_NO;
 
 	SensorToggleState toggles;
