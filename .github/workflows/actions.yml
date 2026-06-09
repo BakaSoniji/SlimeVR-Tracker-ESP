@@ -32,6 +32,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    # Allow the tag-triggered "Upload to draft release" step to create the release
+    # and generate notes under the default read-only GITHUB_TOKEN (fork CI).
+    permissions:
+      contents: write
+
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v4
